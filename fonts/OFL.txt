@@ -1,10 +1,9 @@
-Fonts in this directory (subsets of the originals, WOFF2):
+Fonts in this directory:
 
-  roboto-condensed-*   Roboto Condensed
-  stix-two-text-*      STIX Two Text
+  noto-sans-mono-latin-var.woff2   Noto Sans Mono, variable weight, Latin subset
+                                   (from Fontsource, @fontsource-variable/noto-sans-mono 5.3.0)
 
-Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
-Copyright 2001-2021 The STIX Fonts Project Authors (https://github.com/stipub/stixfonts), with Reserved Font Name "TM Math". STIX Fonts™ is a trademark of The Institute of Electrical and Electronics Engineers, Inc.
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
