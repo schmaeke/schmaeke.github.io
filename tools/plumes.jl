@@ -79,7 +79,8 @@ end
 # as P1), coloured by a rainbow of Tango colours, linear in between: Sky Blue (from dark to light) for cold, Chameleon in
 # the middle, Butter, Orange, Scarlet Red (from light to dark) and dark Plum for hot, so both ends darken. The stops crowd
 # towards the middle, where most of the fluid is, so the plumes stand out. ImageMagick turns the image into a WebP, which
-# is embedded in the SVG; the mesh edges, each once, are drawn over it as white lines.
+# is embedded in the SVG; the mesh edges, each once, are drawn over it as white lines (see `meshpath` for how they are
+# written compactly).
 const S, nx, ny = 150, 2400, 600                                # SVG units per length unit, pixels
 const stops = [(-1.0, "#204a87"), (-0.45, "#3465a4"), (-0.18, "#729fcf"), (0.0, "#73d216"),
                (0.15, "#edd400"), (0.3, "#f57900"), (0.45, "#cc0000"), (0.65, "#a40000"), (1.0, "#5c3566")]
@@ -100,17 +101,54 @@ open(ppm, "w") do io                                            # binary PPM: a 
 end
 run(`magick $ppm -quality 88 $webp`)
 
-edges = unique(sort([minmax(c[i], c[j]) for c in mesh.cells for (i, j) in ((1, 2), (2, 3), (1, 3))]))
-point(x) = string(round(S * x[1]; digits = 1), " ", round(S * (H - x[2]); digits = 1))
+# The mesh edges as one SVG path, written compactly: the edges are chained into polylines (a line goes on from where it
+# ends while an unused edge leaves that vertex), the vertices are rounded to tenths of an SVG unit and written as integers
+# (the path is scaled by 0.1), every step is relative to the one before, horizontal and vertical steps use `h` and `v`,
+# and a command letter is written only when it changes.
+function meshpath(mesh)
+    P = [round.(Int, 10S .* (x[1], H - x[2])) for x in mesh.x]
+    edges = unique(sort([minmax(c[i], c[j]) for c in mesh.cells for (i, j) in ((1, 2), (2, 3), (1, 3))]))
+    next = [Int[] for _ in P]                                   # the unused edges at each vertex
+    for (a, b) in edges
+        push!(next[a], b)
+        push!(next[b], a)
+    end
+    io, at, cmd, number = IOBuffer(), (0, 0), ' ', false
+    function step(c, numbers...)
+        if c != cmd || c == 'm'                                 # after `m`, a bare pair would mean `l`
+            print(io, c)
+            cmd, number = c, false
+        end
+        for n in numbers                                        # a minus sign separates numbers, else a space does
+            number && n ≥ 0 && print(io, ' ')
+            print(io, n)
+            number = true
+        end
+    end
+    for start in eachindex(P)
+        while !isempty(next[start])                             # a new line from here while it has unused edges
+            step('m', (P[start] .- at)...)                      # the first `m` of a path counts as absolute
+            v, at = start, P[start]
+            while !isempty(next[v])
+                w = pop!(next[v])
+                deleteat!(next[w], findfirst(==(v), next[w]))
+                dx, dy = P[w] .- at
+                dy == 0 ? step('h', dx) : dx == 0 ? step('v', dy) : step('l', dx, dy)
+                v, at = w, P[w]
+            end
+        end
+    end
+    String(take!(io))
+end
+
 title = "Hot and cold plumes in Rayleigh–Bénard convection on an adaptively refined finite element mesh, " *
         "computed with MicroFE.jl"
 image = "data:image/webp;base64," * base64encode(read(webp))
-lines = join("M" * point(mesh.x[a]) * "L" * point(mesh.x[b]) for (a, b) in edges)
 write(out, """
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $(Int(S * W)) $(Int(S * H))">
     <title>$title</title>
     <image width="$(Int(S * W))" height="$(Int(S * H))" preserveAspectRatio="none" href="$image"/>
-    <path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="0.8" stroke-linecap="round" d="$lines"/>
+    <path transform="scale(0.1)" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="$(meshpath(mesh))"/>
     </svg>
     """)
 println("wrote ", normpath(out), ": ", length(mesh.cells), " cells")
