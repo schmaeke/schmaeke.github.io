@@ -1,0 +1,15 @@
+[deps]
+FoamGen = "0d52f122-857a-4f7b-a86f-bc9df7bfbe18"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+MicroFE = "ac313e08-3994-4592-930b-306e32ba4cf8"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+SimplexAdapt = "f43605f2-6a53-46c0-aae7-75e1b793f14c"
+SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+WriteVTK = "64499a7a-5c06-52f2-abe2-ccb03c286192"
+
+[sources]
+FoamGen = {url = "https://github.com/WeakForm/FoamGen.jl"}
+MicroFE = {url = "https://github.com/schmaeke/MicroFE.jl"}
+SimplexAdapt = {url = "https://github.com/WeakForm/SimplexAdapt.jl"}
